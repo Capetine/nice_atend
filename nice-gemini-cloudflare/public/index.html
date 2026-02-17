@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Nice - Atendimento</title>
+  <style>
+    body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial; background:#ece5dd; }
+    .wrap { max-width: 520px; margin: 0 auto; height: 100vh; display:flex; flex-direction:column; }
+    .top { background:#075e54; color:#fff; padding:12px 14px; font-weight:600; display:flex; align-items:center; gap:10px; }
+    .badge { background:rgba(255,255,255,.18); padding:4px 8px; border-radius:999px; font-size:12px; }
+    .chat { flex:1; overflow:auto; padding:14px; display:flex; flex-direction:column; gap:10px; }
+    .row { display:flex; }
+    .bubble { max-width: 85%; padding:10px 12px; border-radius:14px; line-height:1.25; white-space:pre-wrap; }
+    .bot { justify-content:flex-start; }
+    .bot .bubble { background:#fff; border-top-left-radius:6px; }
+    .user { justify-content:flex-end; }
+    .user .bubble { background:#dcf8c6; border-top-right-radius:6px; }
+    .bar { display:flex; gap:8px; padding:10px; background:#f0f0f0; }
+    input { flex:1; padding:10px 12px; border-radius:999px; border:1px solid #ddd; outline:none; }
+    button { padding:10px 12px; border:none; border-radius:999px; background:#128c7e; color:#fff; font-weight:600; cursor:pointer; }
+    .quick { display:flex; gap:8px; padding:10px; background:#f7f7f7; flex-wrap:wrap; }
+    .qbtn { background:#fff; border:1px solid #ddd; color:#222; padding:8px 10px; border-radius:999px; cursor:pointer; font-size:13px; }
+    .media { display:flex; flex-direction:column; gap:8px; margin-top:8px; }
+    .thumb { border-radius:12px; overflow:hidden; border:1px solid #eee; background:#fff; }
+    .thumb img, .thumb video { width:100%; height:auto; display:block; }
+    .handoff { margin-top:8px; }
+    .handoff a { display:inline-block; margin-top:6px; text-decoration:none; background:#25D366; color:#fff; padding:10px 12px; border-radius:10px; font-weight:700; }
+    .small { font-size:12px; opacity:.7; margin-top:6px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      Nice <span class="badge">Atendimento Blessed</span>
+    </div>
+
+    <div class="quick">
+      <button class="qbtn" onclick="showBookBonus()">🎁 Ver bônus: Livro</button>
+      <button class="qbtn" onclick="sendPreset('Quero um orçamento para 4 horas 😊')">💰 Quero orçamento (4h)</button>
+      <button class="qbtn" onclick="sendPreset('Quais equipamentos vocês têm?')">📸 Ver equipamentos</button>
+      <button class="qbtn" onclick="sendPreset('Quero fechar e reservar')">✅ Quero reservar</button>
+    </div>
+
+    <div id="chat" class="chat"></div>
+
+    <div class="bar">
+      <input id="input" placeholder="Digite sua mensagem..." />
+      <button onclick="send()">Enviar</button>
+    </div>
+  </div>
+
+<script>
+  const chat = document.getElementById("chat");
+  const input = document.getElementById("input");
+
+  const lead = {
+    nome: null,
+    telefone: null,
+    tipoEvento: null,
+    dataEvento: null,
+    localEvento: null,
+    equipamento: null,
+    horas: null,
+    valorEstimado: null
+  };
+
+  function add(text, who, extraHtml="") {
+    const row = document.createElement("div");
+    row.className = "row " + who;
+    const bub = document.createElement("div");
+    bub.className = "bubble";
+    bub.textContent = text;
+    row.appendChild(bub);
+    chat.appendChild(row);
+
+    if (extraHtml) {
+      const wrap = document.createElement("div");
+      wrap.innerHTML = extraHtml;
+      chat.appendChild(wrap);
+    }
+    chat.scrollTop = chat.scrollHeight;
+  }
+
+  async function sendPreset(text){
+    input.value = text;
+    await send();
+  }
+
+  async function send() {
+    const msg = (input.value || "").trim();
+    if (!msg) return;
+    add(msg, "user");
+    input.value = "";
+
+    const res = await fetch("/api/chat", {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({ message: msg, lead })
+    });
+
+    const data = await res.json();
+    if (!data.ok) {
+      add("Ops 😅 tive um probleminha aqui. Tenta de novo em instantes.", "bot");
+      return;
+    }
+
+    add(data.reply, "bot");
+
+    if (data.handoff && data.handoff.waLink) {
+      const html = `
+        <div class="handoff">
+          <div class="small">Reserva e contrato com o financeiro:</div>
+          <a href="${data.handoff.waLink}" target="_blank" rel="noopener">Falar com Ludimila no WhatsApp</a>
+        </div>
+      `;
+      add("", "bot", html);
+    }
+
+    if (data.mediaSuggest && data.mediaSuggest.includes("livro")) {
+      await showBookBonus(true);
+    }
+  }
+
+  async function showBookBonus(silent=false){
+    const res = await fetch("/api/media?kind=livro");
+    const data = await res.json();
+    if (!data.ok) return;
+
+    if (!silent) add("Aqui vão alguns exemplos do nosso 📖 Livro de Assinaturas (fotos/vídeos):", "bot");
+
+    const items = data.items || [];
+    if (!items.length) {
+      add("Ainda não achei mídias do livro aqui 😅\n\n✅ Para puxar automático: configure CLOUDINARY_* nas variáveis do Cloudflare e coloque suas mídias na pasta Cloudinary: equipamentos/livro", "bot");
+      return;
+    }
+
+    let html = `<div class="media">`;
+    for (const it of items.slice(0, 6)) {
+      if (it.type === "video") {
+        html += `<div class="thumb"><video controls src="${it.url}"></video></div>`;
+      } else {
+        html += `<div class="thumb"><img src="${it.url}" alt="${it.title||'livro'}"></div>`;
+      }
+    }
+    html += `</div>`;
+    add("", "bot", html);
+  }
+
+  (function boot(){
+    add("🎁 Antes de te mostrar nossos equipamentos incríveis, deixa eu te contar os bônus grátis por tempo limitado… 😍\n\n📖 Livro de Assinaturas: seus convidados colam uma cópia da foto e deixam um recadinho. O livro é personalizado com o tema da festa ou foto do casal/aniversariante.\n\n🎨 Personalização do equipamento: deixa com a cara da sua festa e no final você leva o banner pra casa.\n\n✅ E nos equipamentos de fotos já vai incluso: 2 modelos de molduras pra escolher + 4 cópias (4 polaroids OU 4 tirinhas) por sessão + fotos ilimitadas.\n\nMe conta: qual a data do seu evento e que tipo de festa vai ser? 😊", "bot");
+  })();
+
+  input.addEventListener("keydown", (e)=>{ if(e.key==="Enter") send(); });
+</script>
+</body>
+</html>

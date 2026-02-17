@@ -1,0 +1,43 @@
+{
+  "equipamentos": {
+    "totem": {
+      "nome": "Totem de Fotos",
+      "preco_4h": 1200
+    },
+    "cabine": {
+      "nome": "Cabine de Fotos",
+      "preco_4h": 1500
+    },
+    "espelho": {
+      "nome": "Espelho Mágico",
+      "preco_4h": 1400
+    },
+    "lambe_lambe": {
+      "nome": "Totem Retrô Lambe-Lambe",
+      "preco_4h": 1300
+    },
+    "plataforma360": {
+      "nome": "Plataforma 360",
+      "preco_4h": 1100
+    }
+  },
+  "regras": {
+    "min_horas": 3,
+    "padrao_horas": 4,
+    "montagem_antes_horas": 1,
+    "inclusos_foto": [
+      "Fotos ilimitadas",
+      "2 modelos de molduras para escolher",
+      "4 cópias por sessão (4 polaroids OU 4 tirinhas)",
+      "Chegamos 1 hora antes para montagem"
+    ],
+    "bonus_tempo_limitado": [
+      "Livro de assinaturas personalizado",
+      "Personalização do equipamento com banner (cliente leva o banner)"
+    ]
+  },
+  "handoff": {
+    "responsavel": "Ludimila",
+    "whatsapp_e164": "5511952824676"
+  }
+}
